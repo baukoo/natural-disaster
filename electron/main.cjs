@@ -1,13 +1,15 @@
 const { app, BrowserWindow } = require('electron');
 const path = require('path');
+const fs = require('fs');
 
+const SELFTEST = process.argv.includes('--selftest');
 const BENCH = process.argv.includes('--bench') ? 20 : process.env.DN_BENCH;
 
 function createWindow() {
   const win = new BrowserWindow({
     width: 1600,
     height: 900,
-    fullscreen: !BENCH,
+    fullscreen: !BENCH && !SELFTEST,
     backgroundColor: '#000000',
     autoHideMenuBar: true,
     title: 'Desastre Natural',
@@ -18,15 +20,29 @@ function createWindow() {
     },
   });
   win.removeMenu();
-  if (BENCH) {
-    win.webContents.on('console-message', (e, level, message) => console.log(message ?? e.message));
-    setTimeout(() => app.quit(), Number(BENCH) * 1000);
+  const page = path.join(__dirname, '..', 'dist', 'index.html');
+
+  if (BENCH || SELFTEST) {
+    // modo prueba: reenviar la consola, guardar capturas y cerrar al terminar
+    const shots = app.isPackaged ? path.join(app.getPath('userData'), 'test-shots') : path.join(__dirname, '..', 'test-shots');
+    if (SELFTEST) fs.mkdirSync(shots, { recursive: true });
+    win.webContents.on('console-message', async (e, level, message) => {
+      const msg = message ?? e.message;
+      console.log(msg);
+      const shot = /^\[shot\] (\S+)/.exec(msg);
+      if (shot) {
+        const img = await win.webContents.capturePage();
+        fs.writeFileSync(path.join(shots, shot[1] + '.png'), img.toPNG());
+      }
+      if (/^\[done\]/.test(msg)) setTimeout(() => app.quit(), 500);
+    });
+    setTimeout(() => app.quit(), (SELFTEST ? 180 : Number(BENCH)) * 1000);
     const demoArg = process.argv.find((a) => a.startsWith('--demo='));
-    const query = { bench: '1' };
+    const query = SELFTEST ? { selftest: '1' } : { bench: '1' };
     if (demoArg) query.demo = demoArg.slice(7);
-    win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'), { query });
+    win.loadFile(page, { query });
   } else {
-    win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+    win.loadFile(page);
   }
 
   // F11 alterna pantalla completa; F12 abre las herramientas de desarrollo

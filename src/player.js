@@ -32,6 +32,7 @@ export class Player {
     this.ladder = null;
     this.inWater = false;
     this.headUnder = false;
+    this.driving = null;
     this.ray = new R.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
     const city = game.city;
     this.pred = (col) => {
@@ -41,6 +42,8 @@ export class Player {
   }
 
   spawn(p) {
+    this.driving = null;
+    this.collider.setEnabled(true);
     this.pos.set(p.x, p.y ?? 1.6, p.z);
     this.body.setTranslation(this.pos, true);
     this.body.setNextKinematicTranslation(this.pos);
@@ -100,13 +103,14 @@ export class Player {
   }
 
   sheltered() {
+    if (this.driving) return true; // el techo del auto protege
     this.ray.origin = { x: this.pos.x, y: this.pos.y + 0.9, z: this.pos.z };
     this.ray.dir = { x: 0, y: 1, z: 0 };
     return !!this.g.physics.castRay(this.ray, 120, true, undefined, undefined, this.collider, undefined, this.pred);
   }
 
   update(dt) {
-    if (!this.alive) return;
+    if (!this.alive || this.driving) return;
     const g = this.g, inp = g.input, R = g.R;
     let fx = 0, fz = 0;
     if (inp.key('KeyW') || inp.key('ArrowUp')) fz -= 1;
@@ -199,7 +203,20 @@ export class Player {
   postStep(dt) {
     if (!this.alive) return;
     const g = this.g;
-    if (this.pos.y < -20) { this.damage(999, 'void'); return; }
+    if (this.driving) {
+      // el jugador viaja dentro del auto: su posicion sigue al chasis
+      const t = this.driving.body.translation();
+      this.pos.set(t.x, t.y + 0.35, t.z);
+      const wl = g.water.levelAt(t.x, t.z);
+      this.inWater = wl > t.y - 0.3;
+      this.headUnder = wl > t.y + 0.9;
+    } else {
+      if (this.pos.y < -20) { this.damage(999, 'void'); return; }
+      // si un tornado te lanza fuera de los muros, vuelves al borde del mapa
+      if (Math.abs(this.pos.x) > 66.6 || Math.abs(this.pos.z) > 66.6) {
+        this.teleport({ x: Math.max(-63, Math.min(63, this.pos.x)), y: Math.max(this.pos.y, 1.6), z: Math.max(-63, Math.min(63, this.pos.z)) });
+      }
+    }
 
     if (this.headUnder) {
       this.oxygen = Math.max(0, this.oxygen - dt * 8.5);
@@ -211,8 +228,9 @@ export class Player {
     if (g.time - this.lastHurt > 6) this.health = Math.min(100, this.health + dt * 2.5);
 
     // golpes de escombros
+    const own = this.driving ? this.driving.block : null;
     for (const b of g.city.active) {
-      if (b.dead || b.hitT > g.time) continue;
+      if (b.dead || b.hitT > g.time || b === own) continue;
       const t = b.body.translation();
       const dx = this.pos.x - t.x, dy = this.pos.y - t.y, dz = this.pos.z - t.z;
       const r = b.rad + 0.9;

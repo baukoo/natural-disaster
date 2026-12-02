@@ -38,6 +38,108 @@ export class AudioSys {
       rumble: this.makeLoop(this.brown, [['lowpass', 150, 0.7]]),
       water: this.makeLoop(this.brown, [['lowpass', 800, 0.5]]),
     };
+
+    // motor: dos osciladores filtrados, siempre encendidos con volumen 0 cuando no se maneja
+    const o1 = ctx.createOscillator(); o1.type = 'sawtooth';
+    const o2 = ctx.createOscillator(); o2.type = 'square';
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; lp.Q.value = 2;
+    const eg = ctx.createGain(); eg.gain.value = 0;
+    o1.connect(lp); o2.connect(lp); lp.connect(eg); eg.connect(this.master);
+    o1.start(); o2.start();
+    this.engine = { o1, o2, lp, g: eg, vol: 0, f: 0 };
+  }
+
+  setEngine(on, rpm, throttle) {
+    if (!this.ctx || !this.engine) return;
+    const e = this.engine, t = this.ctx.currentTime;
+    const vol = on ? 0.045 + throttle * 0.05 + rpm * 0.04 : 0;
+    if (Math.abs(vol - e.vol) > 0.004) { e.g.gain.setTargetAtTime(vol, t, 0.12); e.vol = vol; }
+    if (!on) return;
+    const f = 38 + rpm * 125 + throttle * 14;
+    if (Math.abs(f - e.f) > 1.5) {
+      e.o1.frequency.setTargetAtTime(f, t, 0.08);
+      e.o2.frequency.setTargetAtTime(f * 0.502, t, 0.08);
+      e.lp.frequency.setTargetAtTime(380 + rpm * 1500 + throttle * 400, t, 0.1);
+      e.f = f;
+    }
+  }
+
+  horn() {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.13, t + 0.02);
+    g.gain.setValueAtTime(0.13, t + 0.42);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+    lp.connect(g); g.connect(this.master);
+    for (const f of [392, 494]) {
+      const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = f;
+      o.connect(lp); o.start(t); o.stop(t + 0.52);
+    }
+  }
+
+  build() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone(t, 'triangle', 260, 140, 0.13, 0.2);
+    this.noiseBurst(t, 0.12, 2600, 600, 0.22);
+    this.tone(t + 0.03, 'sine', 900, 1300, 0.09, 0.05);
+  }
+
+  hit(kind) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (kind === 'wood') {
+      this.tone(t, 'sine', 180, 90, 0.15, 0.3);
+      this.noiseBurst(t, 0.09, 1800, 500, 0.22);
+    } else if (kind === 'metal') {
+      this.tone(t, 'square', 1400, 1150, 0.16, 0.05);
+      this.tone(t, 'sine', 2100, 2050, 0.35, 0.05);
+      this.noiseBurst(t, 0.07, 5000, 2000, 0.15);
+    } else {
+      this.tone(t, 'triangle', 950, 620, 0.12, 0.12);
+      this.noiseBurst(t, 0.1, 4200, 1400, 0.22);
+    }
+  }
+
+  swoosh() {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const src = ctx.createBufferSource(); src.buffer = this.noise;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
+    bp.frequency.setValueAtTime(500, t); bp.frequency.exponentialRampToValueAtTime(2400, t + 0.16);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.12, t + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    src.connect(bp); bp.connect(g); g.connect(this.master);
+    src.start(t, Math.random()); src.stop(t + 0.22);
+  }
+
+  pickup() {
+    if (!this.ctx) return;
+    this.tone(this.ctx.currentTime + 0.05, 'sine', 880, 1320, 0.09, 0.05);
+  }
+
+  deny() {
+    if (!this.ctx) return;
+    this.tone(this.ctx.currentTime, 'square', 220, 170, 0.12, 0.05);
+  }
+
+  door() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.noiseBurst(t, 0.07, 3000, 800, 0.25);
+    this.tone(t, 'sine', 220, 130, 0.1, 0.15);
+  }
+
+  crash(v = 1) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.noiseBurst(t, 0.6, 1500, 150, 0.25 + 0.5 * v, this.brown);
+    this.noiseBurst(t, 0.25, 5000, 1500, 0.1 + 0.25 * v);
   }
 
   makeLoop(buf, filters, lfo = false) {

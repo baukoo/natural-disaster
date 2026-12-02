@@ -106,7 +106,7 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--hazard); }
 #hpnum { font-family: var(--display); font-size: 22px; text-shadow: 0 2px 4px rgba(0, 0, 0, .8); }
 @keyframes blink { to { opacity: .45; } }
 
-#score { position: absolute; right: 26px; bottom: 26px; font-size: 12px; letter-spacing: .25em; color: #d6d9de; text-shadow: 0 2px 4px rgba(0, 0, 0, .8); }
+#score { position: absolute; right: 26px; top: 20px; font-size: 12px; letter-spacing: .25em; color: #d6d9de; text-shadow: 0 2px 4px rgba(0, 0, 0, .8); }
 #score b { font-family: var(--display); font-weight: 400; font-size: 44px; color: var(--hazard); letter-spacing: 0; margin-left: 8px; vertical-align: middle; }
 
 #exposed, #ladderhint, #clickhint { position: absolute; left: 50%; transform: translateX(-50%); display: none; text-align: center; }
@@ -114,6 +114,52 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--hazard); }
 #ladderhint { bottom: 120px; background: rgba(0, 0, 0, .55); padding: 6px 14px; font-size: 13px; letter-spacing: .08em; border-left: 3px solid var(--hazard); }
 #clickhint { top: 56%; background: rgba(0, 0, 0, .6); padding: 8px 16px; font-size: 14px; }
 #exposed.show, #ladderhint.show, #clickhint.show { display: block; }
+
+/* ---------- construccion ---------- */
+#hotbar { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: none; align-items: flex-end; gap: 8px; }
+#hotbar.show { display: flex; }
+.slot { position: relative; width: 66px; height: 66px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, rgba(30, 34, 42, .78), rgba(12, 14, 18, .85)); border: 2px solid rgba(255, 255, 255, .16); border-radius: 8px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .45); transition: transform .12s, border-color .12s, box-shadow .12s; }
+.slot svg { width: 40px; height: 40px; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); }
+.slot .key { position: absolute; top: 3px; left: 6px; font-size: 11px; font-weight: 700; color: rgba(255, 255, 255, .7); }
+.slot .lbl { position: absolute; bottom: -18px; font-size: 11px; letter-spacing: .08em; color: rgba(255, 255, 255, .0); text-shadow: 0 1px 3px #000; transition: color .12s; }
+.slot.active { transform: translateY(-8px); border-color: var(--hazard); box-shadow: 0 0 0 2px rgba(255, 198, 26, .35), 0 8px 22px rgba(255, 198, 26, .25); }
+.slot.active .lbl { color: #fff; }
+.slot.build.active { border-color: #58c8ff; box-shadow: 0 0 0 2px rgba(88, 200, 255, .35), 0 8px 22px rgba(88, 200, 255, .3); }
+#mats { display: flex; align-items: center; gap: 4px; margin-left: 10px; padding: 6px 12px 6px 6px; height: 50px; background: rgba(12, 14, 18, .78);
+  border: 2px solid rgba(255, 255, 255, .16); border-radius: 8px; }
+#mats svg { width: 38px; height: 38px; }
+#mats b { font-family: var(--display); font-weight: 400; font-size: 28px; min-width: 52px; text-align: right; transition: color .2s; }
+#mats.flash b { animation: matsflash .45s; }
+#mats.low b { color: #ff6b5a; }
+@keyframes matsflash { 30% { color: var(--hazard); transform: scale(1.18); } }
+#buildhint, #buildreason, #prompt { position: absolute; left: 50%; transform: translateX(-50%); display: none; white-space: nowrap; text-shadow: 0 1px 3px #000; }
+#buildhint { bottom: 120px; font-size: 13px; color: #cfe9ff; }
+#buildhint.show, #buildreason.show, #prompt.show { display: block; }
+#buildreason { top: calc(50% + 26px); font-size: 13px; color: #ff8a80; background: rgba(40, 0, 0, .45); padding: 4px 12px; border-radius: 4px; }
+#prompt { top: calc(50% + 40px); font-size: 16px; font-weight: 600; background: rgba(0, 0, 0, .55); padding: 7px 16px 7px 8px; border-radius: 6px; border-left: 3px solid var(--hazard); }
+#hud kbd { margin: 0 4px 0 10px; }
+#prompt kbd { margin-left: 0; background: var(--hazard); color: #111; border-color: #b38900; font-weight: 700; }
+#popups { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.pop { position: absolute; left: 24px; top: -8px; display: flex; align-items: center; gap: 4px; font-family: var(--display); font-size: 22px; color: #ffe3a6; text-shadow: 0 2px 4px #000; animation: popup .9s ease-out forwards; }
+.pop svg { width: 24px; height: 24px; }
+@keyframes popup { from { opacity: 1; transform: translateY(0) scale(1.15); } to { opacity: 0; transform: translateY(-46px) scale(.9); } }
+
+/* ---------- auto ---------- */
+#carhud { position: absolute; right: 30px; bottom: 26px; display: none; flex-direction: column; align-items: flex-end; gap: 8px; text-shadow: 0 2px 6px rgba(0, 0, 0, .8); }
+#carhud.show { display: flex; }
+.speedo { display: flex; align-items: baseline; gap: 8px; }
+.speedo b { font-family: var(--display); font-weight: 400; font-size: 76px; line-height: 1; font-variant-numeric: tabular-nums; }
+.speedo span { font-size: 13px; letter-spacing: .25em; color: var(--hazard); }
+.speedbar { width: 260px; height: 8px; background: rgba(0, 0, 0, .5); border: 1px solid rgba(255, 255, 255, .2); transform: skewX(-20deg); overflow: hidden; }
+#speedbar { height: 100%; width: 0; background: linear-gradient(90deg, #3ddc84, var(--hazard) 60%, var(--danger)); transition: width .1s; }
+.carkeys { font-size: 12px; color: #d6d9de; }
+#speedfx { position: absolute; inset: -25%; opacity: 0; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 255, 255, .42) 0deg 1deg, transparent 1deg 6deg);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 30%, #000 70%); mask-image: radial-gradient(circle at 50% 50%, transparent 30%, #000 70%);
+  animation: speedspin 1.2s linear infinite; }
+@keyframes speedspin { to { transform: rotate(7deg); } }
 
 /* ---------- banner ---------- */
 #banner { position: fixed; left: 0; right: 0; top: 28%; display: none; flex-direction: column; align-items: center; pointer-events: none; z-index: 15; text-shadow: 0 4px 14px rgba(0, 0, 0, .8); }

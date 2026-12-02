@@ -17,7 +17,12 @@ export class UI {
       vignette: $('vignette'), underwater: $('underwater'), exposed: $('exposed'), ladder: $('ladderhint'),
       banner: $('banner'), bTitle: $('bannerTitle'), bSub: $('bannerSub'), fade: $('fade'),
       best: $('bestnum'), goScore: $('goscore'), goBest: $('gobest'), goCause: $('deathcause'), clickHint: $('clickhint'),
+      hotbar: $('hotbar'), mats: $('mats'), matsNum: $('matsnum'), buildHint: $('buildhint'), buildReason: $('buildreason'),
+      prompt: $('prompt'), popups: $('popups'), carhud: $('carhud'), speed: $('speednum'), speedBar: $('speedbar'), speedfx: $('speedfx'),
+      slots: [...document.querySelectorAll('#hotbar .slot')],
     };
+    for (const s of this.el.slots) if (s.dataset.slot !== 'pick') s.classList.add('build');
+    this.woodSvg = this.el.mats.querySelector('svg').outerHTML;
 
     if (!navigator.userAgent.includes('Electron')) document.querySelectorAll('.electron-only').forEach((e) => e.remove());
 
@@ -95,6 +100,34 @@ export class UI {
 
   fade(on) { this.el.fade.classList.toggle('show', on); }
 
+  hideBanner() {
+    clearTimeout(this.bannerTimer);
+    this.el.banner.classList.remove('show');
+  }
+
+  matsChanged(delta) {
+    const m = this.el.mats;
+    m.classList.remove('flash');
+    void m.offsetWidth;
+    m.classList.add('flash');
+    if (delta > 0) this.popup(`+${delta}`);
+  }
+
+  popup(text) {
+    const d = document.createElement('div');
+    d.className = 'pop';
+    d.style.left = `${24 + Math.random() * 20}px`;
+    d.innerHTML = `${this.woodSvg}<span>${text}</span>`;
+    this.el.popups.appendChild(d);
+    setTimeout(() => d.remove(), 950);
+  }
+
+  toggle(key, el, cls, on) {
+    if (this.last[key] === on) return;
+    this.last[key] = on;
+    el.classList.toggle(cls, on);
+  }
+
   setText(key, el, txt) {
     if (this.last[key] === txt) return;
     this.last[key] = txt;
@@ -146,8 +179,37 @@ export class UI {
     this.setWidth('pbar', e.phaseBar, g.phaseDur > 0 ? (g.phaseTime / g.phaseDur) * 100 : 0);
     const danger = g.phase === 'disaster';
     if (this.last.danger !== danger) { this.last.danger = danger; e.hud.classList.toggle('danger', danger); }
-    const lad = !!p.ladder || (p.alive && !!g.city.ladderAt(p.pos));
+    const lad = !p.driving && (!!p.ladder || (p.alive && !!g.city.ladderAt(p.pos)));
     if (this.last.lad !== lad) { this.last.lad = lad; e.ladder.classList.toggle('show', lad); }
+
+    // construccion
+    const b = g.builder, v = g.vehicles;
+    const onFoot = g.state === 'playing' && p.alive && !p.driving;
+    this.toggle('hotbar', e.hotbar, 'show', onFoot);
+    const active = b.mode === 'pick' ? 'pick' : b.piece;
+    if (this.last.slot !== active) {
+      this.last.slot = active;
+      for (const s of e.slots) s.classList.toggle('active', s.dataset.slot === active);
+    }
+    this.setText('mats', e.matsNum, String(b.mats));
+    this.toggle('matsLow', e.mats, 'low', b.mats < 10);
+    const building = onFoot && b.mode === 'build';
+    this.toggle('bhint', e.buildHint, 'show', building);
+    const reason = building && b.target && !b.target.ok ? b.target.reason : '';
+    this.setText('breason', e.buildReason, reason);
+    this.toggle('breasonShow', e.buildReason, 'show', !!reason);
+    this.toggle('prompt', e.prompt, 'show', onFoot && !!v.near);
+
+    // auto
+    const driving = !!p.driving && p.alive;
+    this.toggle('car', e.carhud, 'show', driving);
+    if (driving) {
+      const kmh = Math.round(Math.abs(p.driving.speed) * 3.6);
+      this.setText('speed', e.speed, String(kmh));
+      this.setWidth('sbar', e.speedBar, Math.min(100, (kmh / 160) * 100));
+    }
+    const fx = driving ? Math.max(0, Math.min(0.9, (Math.abs(p.driving.speed) - 12) / 14)) : 0;
+    if (Math.abs((this.last.sfx ?? -1) - fx) > 0.02) { this.last.sfx = fx; e.speedfx.style.opacity = fx.toFixed(2); }
     const needClick = g.state === 'playing' && !document.pointerLockElement;
     if (this.last.click !== needClick) { this.last.click = needClick; e.clickHint.classList.toggle('show', needClick); }
   }

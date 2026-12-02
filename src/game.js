@@ -10,6 +10,8 @@ import { pickDisasters, createDisaster } from './disasters.js';
 import { AudioSys } from './audio.js';
 import { UI } from './ui.js';
 import { Input } from './input.js';
+import { Vehicles } from './vehicles.js';
+import { Builder } from './builder.js';
 import { settings, getBest, setBest } from './settings.js';
 
 const DEATH_CAUSES = {
@@ -20,8 +22,11 @@ const DEATH_CAUSES = {
   meteor: 'Un meteorito cayó demasiado cerca.',
   acid: 'La lluvia ácida te disolvió.',
   tsunami: 'La ola te arrastró.',
+  crash: 'Chocaste demasiado fuerte.',
   void: 'Saliste disparado del mapa.',
 };
+
+const ROUND_MATS = 150;
 
 const QUALITY = {
   baja: { pr: 0.75, shadows: false, size: 1024 },
@@ -75,6 +80,8 @@ export class Game {
     this.water = new Water(this);
     this.city = new City(this);
     this.player = new Player(this);
+    this.vehicles = new Vehicles(this);
+    this.builder = new Builder(this);
     this.ui = new UI(this);
     this.input = new Input(this);
 
@@ -111,6 +118,7 @@ export class Game {
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this.builder?.resize();
     particleUniforms.uScale.value = (h * this.renderer.getPixelRatio()) / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2));
   }
 
@@ -149,19 +157,20 @@ export class Game {
     this.water.reset();
     this.effects.clear();
     this.city.generate();
+    this.builder.newGame();
     this.round = 1;
     this.survived = 0;
     this.lastIds = [];
     this.player.spawn(this.randomSpawn());
     this.state = 'playing';
     this.phase = 'intermission';
-    this.phaseTime = this.phaseDur = 15;
+    this.phaseTime = this.phaseDur = 20;
     this.transitioning = false;
     this.ui.hideScreens();
     this.ui.setHud(true);
     this.ui.fade(false);
     this.input.lock();
-    this.ui.banner('RONDA 1', 'Explora la ciudad. El primer desastre llega pronto…', 'info');
+    this.ui.banner('RONDA 1', 'Construye con [Q] · Maneja autos con [E] · El primer desastre llega pronto', 'info', 5);
   }
 
   randomSpawn() {
@@ -194,7 +203,8 @@ export class Game {
     if (this.player.alive) {
       this.survived++;
       this.player.heal(40);
-      this.ui.banner('¡SOBREVIVISTE!', `${this.survived} ${this.survived === 1 ? 'desastre superado' : 'desastres superados'}`, 'good', 4);
+      this.builder.addMats(ROUND_MATS);
+      this.ui.banner('¡SOBREVIVISTE!', `${this.survived} ${this.survived === 1 ? 'desastre superado' : 'desastres superados'} · +${ROUND_MATS} de madera`, 'good', 4);
       this.audio.success();
     }
   }
@@ -210,7 +220,7 @@ export class Game {
       this.player.teleport(this.randomSpawn());
       this.round++;
       this.phase = 'intermission';
-      this.phaseTime = this.phaseDur = 12;
+      this.phaseTime = this.phaseDur = 15;
       this.transitioning = false;
       this.ui.fade(false);
       this.ui.banner(`RONDA ${this.round}`, this.round >= 6 ? 'Cuidado: ahora pueden venir dos desastres a la vez' : 'La ciudad fue reconstruida. Prepárate.', 'info');
@@ -231,6 +241,7 @@ export class Game {
     const record = this.survived > best;
     if (record) setBest(this.survived);
     this.ui.setHud(false);
+    this.ui.hideBanner();
     this.ui.gameOver(this.survived, Math.max(best, this.survived), this.deathCause, record);
   }
 
@@ -254,6 +265,7 @@ export class Game {
     this.player.park();
     this.ui.setHud(false);
     this.ui.setExposed(false);
+    this.ui.hideBanner();
     this.ui.show('menu');
     this.ui.fade(false);
     this.audio.suspend(false);
@@ -304,16 +316,49 @@ export class Game {
     }
   }
 
+  // ---------- acciones del jugador (teclas de un toque) ----------
+  handleActions() {
+    const inp = this.input, p = this.player, v = this.vehicles, b = this.builder;
+    if (!p.alive) return;
+    if (inp.hit('KeyE')) {
+      if (p.driving) v.exit();
+      else if (v.near) v.enter(v.near);
+    }
+    if (p.driving) {
+      if (inp.hit('KeyR')) v.flip();
+      if (inp.hit('KeyH')) this.audio.horn();
+      return;
+    }
+    if (inp.hit('KeyQ')) b.toggle();
+    if (inp.hit('Digit1')) b.select('wall');
+    if (inp.hit('Digit2')) b.select('floor');
+    if (inp.hit('Digit3')) b.select('ramp');
+    if (inp.wheel) b.cycle(inp.wheel);
+    if (inp.hit('KeyR')) b.rotate();
+    if (inp.hit('Mouse0')) b.primary();
+  }
+
   // ---------- bucle ----------
   frame() {
     const dt = Math.min(0.05, this.clock.getDelta());
-    if (this.state === 'paused') { this.renderer.render(this.scene, this.camera); return; }
+    if (this.state === 'paused') {
+      this.renderer.render(this.scene, this.camera);
+      this.builder.renderViewModel(this.renderer);
+      this.input.endFrame();
+      return;
+    }
     this.time += dt;
     this.audio.beginFrame();
     this.rainWant = 0;
     this.audio.want('wind', 0.06);
 
-    if (this.state === 'playing') this.player.update(dt);
+    const playing = this.state === 'playing';
+    if (playing) {
+      this.vehicles.near = this.player.driving || !this.player.alive ? null : this.vehicles.nearest();
+      this.handleActions();
+      this.player.update(dt);
+    }
+    this.vehicles.update(dt);
     this.updatePhase(dt);
     for (const d of this.disasters) d.update(dt);
     this.applyWater(dt);
@@ -321,7 +366,9 @@ export class Game {
     this.physics.timestep = Math.max(1 / 240, dt);
     this.physics.step();
     this.city.sync();
+    this.vehicles.postStep(dt);
     if (this.state === 'playing') this.player.postStep(dt);
+    this.builder.update(dt);
 
     this.water.update(dt, this.time);
     this.effects.update(dt);
@@ -332,7 +379,7 @@ export class Game {
     this.atmo.update(dt, cam, this.camUnderwater);
     this.rain.target = this.rainWant;
     this.rain.targetColor.set(this.rainColor);
-    const sheltered = this.rain.intensity > 0.02 && this.state === 'playing' && this.player.alive && this.player.sheltered();
+    const sheltered = this.rain.intensity > 0.02 && this.state === 'playing' && this.player.alive && !this.player.driving && this.player.sheltered();
     this.rain.update(dt, cam, sheltered, this.wind);
     this.audio.want('rain', this.rain.intensity * (sheltered ? 0.45 : 0.8));
     if (this.camUnderwater) this.audio.want('water', 0.6);
@@ -340,6 +387,8 @@ export class Game {
     this.ui.update(dt);
 
     this.renderer.render(this.scene, this.camera);
+    this.builder.renderViewModel(this.renderer);
+    this.input.endFrame();
   }
 
   updateCamera(dt) {
@@ -357,6 +406,8 @@ export class Game {
       cam.position.lerp(_look.set(p.x, Math.max(p.y + 4, 1), p.z), Math.min(1, dt * 0.8));
       cam.rotation.x += (-0.9 - cam.rotation.x) * Math.min(1, dt * 1.5);
       cam.rotation.z += (0.25 - cam.rotation.z) * Math.min(1, dt);
+    } else if (this.player.driving) {
+      this.vehicles.applyCamera(cam, dt, _shake);
     } else {
       this.player.applyCamera(cam, _shake);
     }

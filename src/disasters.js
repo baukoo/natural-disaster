@@ -165,7 +165,7 @@ class Tornado extends Base {
       const c = 1 - d / R;
       if (!b.freed) {
         if (c <= 0) continue;
-        const weak = b.kind === 'car' || b.kind === 'tree' || b.kind === 'prop' || b.kind === 'roof' ? 3.5 : 0.9;
+        const weak = b.kind === 'car' || b.kind === 'tree' || b.kind === 'prop' || b.kind === 'roof' ? 3.5 : b.kind === 'built' ? 1.6 : 0.9;
         if (Math.random() < Math.pow(c, 1.3) * dt * weak * this.intensity) {
           const n = city.free(b);
           if (n > 10) { g.effects.dustBurst({ x: t.x, y: 0, z: t.z }, 6, 50); g.audio.collapse(g.camera.position.distanceTo(t)); }
@@ -445,6 +445,7 @@ class AcidRain extends Base {
       for (let k = 0; k < 25; k++) {
         const b = city.blocks[Math.floor(Math.random() * city.blocks.length)];
         if (!b || b.dead || b.dissolving || b.kind === 'terrain' || b.kind === 'ladder') continue;
+        if (b.vehicle && b.vehicle === g.vehicles.driving) continue;
         const t = b.freed ? b.body.translation() : b.p;
         if (!city.exposedUp(t.x, t.y + b.hy + 0.05, t.z, b.collider)) continue;
         b.dissolving = 0;

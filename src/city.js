@@ -110,7 +110,16 @@ export class City {
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(800, 800).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: gt, roughness: 1 }));
     ground.receiveShadow = true;
     scene.add(ground);
-    this.world.createCollider(R.ColliderDesc.cuboid(400, 1, 400).setTranslation(0, -1, 0).setFriction(1));
+    // El suelo va en baldosas: con una sola caja gigante el controlador del personaje
+    // de Rapier a veces no detecta el suelo y el jugador se hunde (comprobado en pruebas).
+    const tile = (cx, cz, h) => this.world.createCollider(R.ColliderDesc.cuboid(h, 1, h).setTranslation(cx, -1, cz).setFriction(1));
+    for (let x = -100; x < 100; x += 20) for (let z = -100; z < 100; z += 20) tile(x + 10, z + 10, 10);
+    for (let x = -180; x < 180; x += 40) {
+      for (let z = -180; z < 180; z += 40) {
+        if (x >= -100 && x < 100 && z >= -100 && z < 100) continue;
+        tile(x + 20, z + 20, 20);
+      }
+    }
 
     // calles: todo fusionado en 2 mallas (menos draw calls)
     const L = 132;
@@ -129,7 +138,11 @@ export class City {
     // limites del mapa
     const E = 66.5;
     for (const [x, z, hx, hz] of [[E, 0, 0.5, E], [-E, 0, 0.5, E], [0, E, E, 0.5], [0, -E, E, 0.5]]) {
-      this.world.createCollider(R.ColliderDesc.cuboid(hx, 40, hz).setTranslation(x, 40, z));
+      // muro invisible en tramos de 20 m (mismo motivo que las baldosas del suelo)
+      for (let s = -70; s < 70; s += 20) {
+        if (hx > hz) this.world.createCollider(R.ColliderDesc.cuboid(10, 40, hz).setTranslation(s + 10, 40, z));
+        else this.world.createCollider(R.ColliderDesc.cuboid(hx, 40, 10).setTranslation(x, 40, s + 10));
+      }
       const wall = new THREE.Mesh(boxGeo(hx * 2, 0.9, hz * 2, 2, 2), this.m.slab);
       wall.position.set(x, 0.45, z); wall.castShadow = wall.receiveShadow = true;
       scene.add(wall);
@@ -203,17 +216,17 @@ export class City {
   addBlock(o) {
     const R = this.R;
     const desc = R.RigidBodyDesc.fixed().setTranslation(o.x, o.y, o.z);
-    if (o.rotY) {
-      const q = this._q.setFromAxisAngle(UP, o.rotY);
-      desc.setRotation({ x: q.x, y: q.y, z: q.z, w: q.w });
-    }
+    let q = null;
+    if (o.quat) q = this._q.copy(o.quat);
+    else if (o.rotY) q = this._q.setFromAxisAngle(UP, o.rotY);
+    if (q) desc.setRotation({ x: q.x, y: q.y, z: q.z, w: q.w });
     const body = this.world.createRigidBody(desc);
     const cd = o.collider || R.ColliderDesc.cuboid(o.hx, o.hy, o.hz);
     cd.setDensity(o.density ?? 1).setFriction(0.7).setRestitution(0.05);
     const collider = this.world.createCollider(cd, body);
     const mesh = o.mesh;
     mesh.position.set(o.x, o.y, o.z);
-    mesh.rotation.set(0, o.rotY || 0, 0);
+    if (q) mesh.quaternion.copy(q); else mesh.quaternion.identity();
     mesh.matrixAutoUpdate = false;
     mesh.updateMatrix();
     let batch = null, inst = -1;
@@ -262,6 +275,7 @@ export class City {
       for (const o of b.building.blocks) if (!o.freed && o.floor > b.floor) n += this.free(o, false);
       if (b.floor === 0) b.building.down = true;
     }
+    this.g.builder?.onBlockChange(b);
     return n;
   }
 
@@ -274,14 +288,18 @@ export class City {
 
   remove(b) {
     if (b.dead) return;
+    if (b.vehicle) this.g.vehicles?.onRemoved(b);
     b.dead = true;
     this.byHandle.delete(b.collider.handle);
     this.world.removeRigidBody(b.body);
     if (b.batch) { b.batch.setVisibleAt(b.inst, false); b.batch = null; }
     else this.root.remove(b.mesh);
+    this.g.builder?.onBlockChange(b);
   }
 
   clear() {
+    this.g.vehicles?.clear();
+    this.g.builder?.reset();
     for (const b of this.blocks) if (!b.dead) this.world.removeRigidBody(b.body);
     this.root.clear();
     for (const bt of this.batches.values()) bt.mesh.dispose();
@@ -567,7 +585,38 @@ export class City {
       geo = mergeGeometries(parts);
       this.propCache.cars.set(color, geo);
     }
-    this.addBlock({ x, y: 0.86, z, hx: 2, hy: 0.86, hz: 0.95, mesh: new THREE.Mesh(geo, this.propMat), kind: 'car', density: 0.35, rotY });
+    const b = this.addBlock({ x, y: 0.86, z, hx: 2, hy: 0.86, hz: 0.95, mesh: new THREE.Mesh(geo, this.propMat), kind: 'car', density: 0.35, rotY });
+    b.color = color;
+  }
+
+  // carroceria sin ruedas (para autos manejables con ruedas animadas)
+  carBodyGeo(color) {
+    const key = 'body' + color;
+    let geo = this.propCache.cars.get(key);
+    if (!geo) {
+      geo = mergeGeometries([
+        this.part(this.geo.carBody, color, 0, -0.1, 0),
+        this.part(this.geo.carCabin, 0x1c2a36, -0.2, 0.55, 0),
+        this.part(this.geo.carRoof, color, -0.2, 0.88, 0),
+        this.part(new THREE.BoxGeometry(0.3, 0.08, 1.6), 0x222222, -1.95, 0.32, 0),
+      ]);
+      this.propCache.cars.set(key, geo);
+    }
+    return geo;
+  }
+
+  wheelGeo() {
+    if (!this.propCache.wheel) {
+      const tire = new THREE.CylinderGeometry(0.36, 0.36, 0.28, 16).rotateX(Math.PI / 2);
+      const hub = new THREE.CylinderGeometry(0.2, 0.2, 0.3, 10).rotateX(Math.PI / 2);
+      this.propCache.wheel = mergeGeometries([
+        this.part(tire, 0x151515),
+        this.part(hub, 0xb8bec4),
+        this.part(new THREE.BoxGeometry(0.07, 0.3, 0.31), 0x6b7177),
+        this.part(new THREE.BoxGeometry(0.3, 0.07, 0.31), 0x6b7177),
+      ]);
+    }
+    return this.propCache.wheel;
   }
 
   lamp(x, z, rotY) {

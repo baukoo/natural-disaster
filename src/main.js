@@ -8,8 +8,11 @@ async function boot() {
   window.__game = game;
   document.getElementById('loading').classList.add('gone');
 
+  const params = new URLSearchParams(location.search);
+  if (params.has('selftest')) import('./selftest.js').then((m) => m.run(game));
+
   // modo benchmark (npm run bench): reporta GPU y FPS por consola
-  if (new URLSearchParams(location.search).has('bench')) {
+  if (params.has('bench') || params.has('selftest')) {
     const gl = game.renderer.getContext();
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     console.log('[bench] gpu=' + (ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '?'));

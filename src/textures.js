@@ -164,7 +164,79 @@ export function makeTextures() {
   x.fillStyle = g; x.fillRect(0, 0, 128, 128);
   t.ring = tex(c, false);
 
+  // madera de construccion (estilo tablones con marco)
+  t.woodWall = woodPanel('wall');
+  t.woodFloor = woodPanel('floor');
+  t.woodRamp = woodPanel('ramp');
+
   return t;
+}
+
+function woodPanel(type) {
+  const [c, x] = canvas(256, 256);
+  const tones = ['#a5733f', '#93653a', '#b47e47', '#9c6c3c', '#aa7843', '#8e6036'];
+  const vertical = type !== 'wall';
+  const n = type === 'ramp' ? 8 : 5;
+  const w = 256 / n;
+  for (let i = 0; i < n; i++) {
+    x.fillStyle = tones[(i * 7) % tones.length];
+    if (vertical) x.fillRect(i * w, 0, w, 256); else x.fillRect(0, i * w, 256, w);
+    // vetas
+    x.strokeStyle = 'rgba(70,40,15,0.28)';
+    x.lineWidth = 1.2;
+    for (let g = 0; g < 5; g++) {
+      x.beginPath();
+      const off = i * w + 4 + Math.random() * (w - 8);
+      for (let s = 0; s <= 256; s += 16) {
+        const wob = Math.sin(s * 0.05 + g * 2 + i) * 2.5;
+        if (vertical) { if (s === 0) x.moveTo(off + wob, s); else x.lineTo(off + wob, s); }
+        else { if (s === 0) x.moveTo(s, off + wob); else x.lineTo(s, off + wob); }
+      }
+      x.stroke();
+    }
+    // nudo
+    if (Math.random() < 0.5) {
+      x.fillStyle = 'rgba(80,45,18,0.45)';
+      x.beginPath();
+      const kx = vertical ? i * w + w / 2 : 40 + Math.random() * 176;
+      const ky = vertical ? 40 + Math.random() * 176 : i * w + w / 2;
+      x.ellipse(kx, ky, vertical ? 4 : 7, vertical ? 7 : 4, 0, 0, Math.PI * 2);
+      x.fill();
+    }
+    // separacion entre tablones
+    x.fillStyle = 'rgba(40,20,6,0.65)';
+    if (vertical) x.fillRect(i * w, 0, 2, 256); else x.fillRect(0, i * w, 256, 2);
+    x.fillStyle = 'rgba(255,225,180,0.12)';
+    if (vertical) x.fillRect(i * w + 2, 0, 2, 256); else x.fillRect(0, i * w + 2, 256, 2);
+  }
+  noise(x, 256, 256, 14);
+  if (type === 'ramp') {
+    // escalones
+    for (let i = 0; i < n; i++) {
+      x.fillStyle = 'rgba(30,15,5,0.35)'; x.fillRect(i * w + w - 6, 0, 6, 256);
+      x.fillStyle = 'rgba(255,230,190,0.2)'; x.fillRect(i * w + 2, 0, 3, 256);
+    }
+  }
+  if (type === 'wall') {
+    // viga diagonal
+    x.save();
+    x.lineCap = 'square';
+    x.strokeStyle = '#5c3917'; x.lineWidth = 20;
+    x.beginPath(); x.moveTo(22, 234); x.lineTo(234, 22); x.stroke();
+    x.strokeStyle = 'rgba(255,215,160,0.25)'; x.lineWidth = 3;
+    x.beginPath(); x.moveTo(16, 226); x.lineTo(226, 16); x.stroke();
+    x.restore();
+  }
+  // marco
+  x.strokeStyle = '#583616'; x.lineWidth = 18; x.strokeRect(9, 9, 238, 238);
+  x.strokeStyle = 'rgba(255,215,160,0.28)'; x.lineWidth = 2; x.strokeRect(19, 19, 218, 218);
+  x.strokeStyle = 'rgba(0,0,0,0.35)'; x.lineWidth = 2; x.strokeRect(1, 1, 254, 254);
+  // clavos
+  x.fillStyle = '#cfd3d6';
+  for (const [nx, ny] of [[9, 9], [247, 9], [9, 247], [247, 247], [128, 9], [128, 247], [9, 128], [247, 128]]) {
+    x.beginPath(); x.arc(nx, ny, 3, 0, Math.PI * 2); x.fill();
+  }
+  return tex(c, false);
 }
 
 // Caja con UV en metros: la textura se repite segun el tamano real

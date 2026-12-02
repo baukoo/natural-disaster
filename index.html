@@ -29,6 +29,38 @@
     <div id="exposed">☢ EXPUESTO AL ÁCIDO — ¡BUSCA TECHO!</div>
     <div id="ladderhint">ESCALERA · [W] subir · [S] bajar · [ESPACIO] soltarse</div>
     <div id="clickhint">Haz clic para controlar la cámara</div>
+
+    <!-- construccion -->
+    <div id="hotbar">
+      <div class="slot" data-slot="pick"><span class="key">Q</span>
+        <svg viewBox="0 0 48 48"><g transform="rotate(-40 24 24)"><rect x="22.4" y="10" width="3.2" height="34" rx="1.6" fill="#8a5a2b"/><rect x="21.7" y="34" width="4.6" height="9" rx="2" fill="#2b2f36"/><path d="M6 15 Q24 1 42 15 L40 18 Q24 9 8 18 Z" fill="#c9d3dc"/><rect x="21" y="9" width="6" height="7" rx="1.5" fill="#3fa7ff"/></g></svg>
+        <span class="lbl">Pico</span></div>
+      <div class="slot" data-slot="wall"><span class="key">1</span>
+        <svg viewBox="0 0 48 48"><rect x="7" y="9" width="34" height="30" fill="#a5733f" stroke="#583616" stroke-width="3"/><path d="M9 19h30M9 29h30" stroke="#6b4423" stroke-width="1.5"/><path d="M10 37L38 11" stroke="#583616" stroke-width="4"/></svg>
+        <span class="lbl">Pared</span></div>
+      <div class="slot" data-slot="floor"><span class="key">2</span>
+        <svg viewBox="0 0 48 48"><path d="M4 22v4l20 10 20-10v-4L24 32Z" fill="#7a4f26"/><path d="M24 12L44 22L24 32L4 22Z" fill="#b47e47" stroke="#583616" stroke-width="2.5" stroke-linejoin="round"/><path d="M14 17l20 10M19 14.5l20 10" stroke="#6b4423" stroke-width="1.2"/></svg>
+        <span class="lbl">Piso</span></div>
+      <div class="slot" data-slot="ramp"><span class="key">3</span>
+        <svg viewBox="0 0 48 48"><path d="M5 40L43 40L43 10Z" fill="#a5733f" stroke="#583616" stroke-width="2.5" stroke-linejoin="round"/><path d="M16 32v8M25 25v15M34 18v22" stroke="#6b4423" stroke-width="1.6"/></svg>
+        <span class="lbl">Rampa</span></div>
+      <div id="mats">
+        <svg viewBox="0 0 48 48"><rect x="5" y="15" width="34" height="18" rx="9" fill="#9a6a3b"/><path d="M10 21h20M12 27h18" stroke="#7a4f26" stroke-width="1.5"/><ellipse cx="38" cy="24" rx="6" ry="9" fill="#e0b07a" stroke="#7a4f26" stroke-width="2"/><ellipse cx="38" cy="24" rx="2.5" ry="4" fill="none" stroke="#9a6a3b" stroke-width="1.5"/></svg>
+        <b id="matsnum">300</b>
+      </div>
+    </div>
+    <div id="buildhint"><kbd>CLIC</kbd> colocar (mantén para construir rápido) <kbd>R</kbd> girar rampa <kbd>Q</kbd> pico</div>
+    <div id="buildreason"></div>
+    <div id="prompt"><kbd>E</kbd> Conducir</div>
+    <div id="popups"></div>
+
+    <!-- auto -->
+    <div id="speedfx"></div>
+    <div id="carhud">
+      <div class="speedo"><b id="speednum">0</b><span>KM/H</span></div>
+      <div class="speedbar"><div id="speedbar"></div></div>
+      <div class="carkeys"><kbd>E</kbd> bajar <kbd>ESPACIO</kbd> derrapar <kbd>SHIFT</kbd> turbo <kbd>R</kbd> enderezar <kbd>H</kbd> bocina</div>
+    </div>
   </div>
 
   <div id="banner"><div class="stripes"></div><h1 id="bannerTitle"></h1><p id="bannerSub"></p><div class="stripes"></div></div>
@@ -40,14 +72,14 @@
         <div class="warn">⚠</div>
         <h1>DESASTRE<br><em>NATURAL</em></h1>
       </div>
-      <p class="tagline">Tornados. Terremotos. Tsunamis. Meteoritos.<br>¿Cuántos desastres puedes sobrevivir?</p>
+      <p class="tagline">Tornados. Terremotos. Tsunamis. Meteoritos.<br>Construye, maneja y aguanta. ¿Cuántos desastres puedes sobrevivir?</p>
       <button data-action="play" class="primary">JUGAR</button>
       <button data-action="howto">CÓMO JUGAR</button>
       <button data-action="options">OPCIONES</button>
       <button data-action="quit" class="electron-only">SALIR</button>
       <div class="best">RÉCORD · <b id="bestnum">0</b> desastres</div>
     </div>
-    <div class="version">v0.1.0 · Early Access</div>
+    <div class="version">v0.2.0 · Early Access</div>
   </div>
 
   <div id="howto" class="screen">
@@ -57,15 +89,17 @@
         <div>
           <h3>Controles</h3>
           <ul class="keys">
-            <li><kbd>W A S D</kbd> moverse</li>
-            <li><kbd>Ratón</kbd> mirar</li>
-            <li><kbd>Shift</kbd> correr</li>
-            <li><kbd>Espacio</kbd> saltar / nadar</li>
+            <li><kbd>W A S D</kbd> moverse · <kbd>Shift</kbd> correr · <kbd>Espacio</kbd> saltar / nadar</li>
             <li><kbd>W</kbd> frente a una escalera amarilla: trepar</li>
-            <li><kbd>Esc</kbd> pausa</li>
+            <li><kbd>E</kbd> subir o bajar de un auto</li>
+            <li><kbd>Q</kbd> modo construcción · <kbd>1</kbd> pared <kbd>2</kbd> piso <kbd>3</kbd> rampa</li>
+            <li><kbd>Clic</kbd> colocar pieza o picar · <kbd>R</kbd> girar rampa</li>
+            <li><kbd>Esc</kbd> pausa · <kbd>F11</kbd> pantalla completa</li>
           </ul>
           <h3>Objetivo</h3>
           <p>Cada ronda llega un desastre. Sobrevive hasta que termine el contador. La ciudad se reconstruye y el siguiente es más fuerte. Desde la ronda 6 pueden venir dos a la vez.</p>
+          <h3>Construir y manejar</h3>
+          <p>Pica árboles, autos y escombros para conseguir madera y construye torres, refugios y rampas. Lo que no esté conectado al suelo se derrumba. Maneja cualquier auto: a toda velocidad atraviesa árboles, postes y hasta paredes.</p>
         </div>
         <div>
           <h3>Desastres</h3>

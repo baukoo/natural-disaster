@@ -1,7 +1,7 @@
 {
   "name": "natural-disaster",
   "productName": "Desastre Natural",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Juego de supervivencia a desastres naturales: tornados, terremotos, tsunamis, meteoritos y mas.",
   "main": "electron/main.cjs",
   "type": "module",
@@ -12,7 +12,8 @@
     "start": "vite build && electron .",
     "icon": "node scripts/make-icon.mjs",
     "bench": "vite build && electron . --bench",
-    "dist": "vite build && electron-builder --win"
+    "dist": "vite build && electron-builder --win",
+    "selftest": "vite build && electron . --selftest"
   },
   "repository": {
     "type": "git",
