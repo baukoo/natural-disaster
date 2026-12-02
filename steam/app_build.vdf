@@ -1,0 +1,13 @@
+"AppBuild"
+{
+	"AppID" "TU_APP_ID"
+	"Desc" "Desastre Natural - build"
+	"BuildOutput" "..\steam\output\"
+	"ContentRoot" "..\release\win-unpacked\"
+	"SetLive" ""
+	"Preview" "0"
+	"Depots"
+	{
+		"TU_DEPOT_ID" "depot_build.vdf"
+	}
+}

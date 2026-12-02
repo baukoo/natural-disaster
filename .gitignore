@@ -1,17 +1,9 @@
-﻿# Unity
-/[Ll]ibrary/
-/[Tt]emp/
-/[Oo]bj/
-/[Bb]uild/
-/[Bb]uilds/
-/[Ll]ogs/
-/[Uu]ser[Ss]ettings/
-*.csproj
-*.sln
-# Godot
-.godot/
-# Varios
+﻿node_modules/
+dist/
+release/
+*.log
 .vs/
 .vscode/
 Thumbs.db
-
+steam/output/
+.omc/

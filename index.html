@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Desastre Natural</title>
+</head>
+<body>
+  <div id="app"></div>
+
+  <div id="vignette"></div>
+  <div id="underwater"></div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div id="topbar">
+      <div id="round">RONDA 1</div>
+      <div id="phase">PRÓXIMO DESASTRE EN 15</div>
+      <div class="pbar"><div id="phasebar"></div></div>
+      <div id="hint"></div>
+    </div>
+    <div id="crosshair"></div>
+    <div id="vitals">
+      <div class="vital"><span class="ico">♥</span><div class="bar hp"><div id="hpbar"></div></div><span id="hpnum">100</span></div>
+      <div class="vital" id="o2row"><span class="ico o2">O₂</span><div class="bar o2"><div id="o2bar"></div></div></div>
+      <div class="vital"><span class="ico st">⚡</span><div class="bar st"><div id="stbar"></div></div></div>
+    </div>
+    <div id="score">SOBREVIVIDOS <b id="scorenum">0</b></div>
+    <div id="exposed">☢ EXPUESTO AL ÁCIDO — ¡BUSCA TECHO!</div>
+    <div id="ladderhint">ESCALERA · [W] subir · [S] bajar · [ESPACIO] soltarse</div>
+    <div id="clickhint">Haz clic para controlar la cámara</div>
+  </div>
+
+  <div id="banner"><div class="stripes"></div><h1 id="bannerTitle"></h1><p id="bannerSub"></p><div class="stripes"></div></div>
+
+  <!-- MENU -->
+  <div id="menu" class="screen show">
+    <div class="menu-panel">
+      <div class="logo">
+        <div class="warn">⚠</div>
+        <h1>DESASTRE<br><em>NATURAL</em></h1>
+      </div>
+      <p class="tagline">Tornados. Terremotos. Tsunamis. Meteoritos.<br>¿Cuántos desastres puedes sobrevivir?</p>
+      <button data-action="play" class="primary">JUGAR</button>
+      <button data-action="howto">CÓMO JUGAR</button>
+      <button data-action="options">OPCIONES</button>
+      <button data-action="quit" class="electron-only">SALIR</button>
+      <div class="best">RÉCORD · <b id="bestnum">0</b> desastres</div>
+    </div>
+    <div class="version">v0.1.0 · Early Access</div>
+  </div>
+
+  <div id="howto" class="screen">
+    <div class="panel wide">
+      <h2>CÓMO JUGAR</h2>
+      <div class="cols">
+        <div>
+          <h3>Controles</h3>
+          <ul class="keys">
+            <li><kbd>W A S D</kbd> moverse</li>
+            <li><kbd>Ratón</kbd> mirar</li>
+            <li><kbd>Shift</kbd> correr</li>
+            <li><kbd>Espacio</kbd> saltar / nadar</li>
+            <li><kbd>W</kbd> frente a una escalera amarilla: trepar</li>
+            <li><kbd>Esc</kbd> pausa</li>
+          </ul>
+          <h3>Objetivo</h3>
+          <p>Cada ronda llega un desastre. Sobrevive hasta que termine el contador. La ciudad se reconstruye y el siguiente es más fuerte. Desde la ronda 6 pueden venir dos a la vez.</p>
+        </div>
+        <div>
+          <h3>Desastres</h3>
+          <ul class="dlist">
+            <li><b>Tornado</b> succiona autos, árboles y paredes. Huye del embudo.</li>
+            <li><b>Terremoto</b> derrumba edificios. Quédate en campo abierto.</li>
+            <li><b>Inundación</b> el agua sube sin parar. Trepa a los techos.</li>
+            <li><b>Meteoritos</b> impactos explosivos. No te quedes quieto.</li>
+            <li><b>Lluvia ácida</b> quema si estás a la intemperie y derrite techos.</li>
+            <li><b>Tsunami</b> una ola gigante cruza la ciudad. Sube alto.</li>
+          </ul>
+        </div>
+      </div>
+      <button data-action="menu">VOLVER</button>
+    </div>
+  </div>
+
+  <div id="options" class="screen">
+    <div class="panel">
+      <h2>OPCIONES</h2>
+      <label class="opt">Sensibilidad del ratón <span id="optSensVal"></span><input id="optSens" type="range" min="0.2" max="3" step="0.05"></label>
+      <label class="opt">Volumen <span id="optVolVal"></span><input id="optVol" type="range" min="0" max="1" step="0.01"></label>
+      <label class="opt">Campo de visión <span id="optFovVal"></span><input id="optFov" type="range" min="60" max="105" step="1"></label>
+      <label class="opt">Calidad gráfica
+        <select id="optQuality">
+          <option value="baja">Baja (sin sombras)</option>
+          <option value="media">Media</option>
+          <option value="alta">Alta</option>
+        </select>
+      </label>
+      <label class="opt check"><input id="optInvert" type="checkbox"> Invertir eje Y</label>
+      <button data-action="back">VOLVER</button>
+    </div>
+  </div>
+
+  <div id="pause" class="screen">
+    <div class="panel">
+      <h2>PAUSA</h2>
+      <button data-action="resume" class="primary">CONTINUAR</button>
+      <button data-action="options">OPCIONES</button>
+      <button data-action="mainmenu">MENÚ PRINCIPAL</button>
+    </div>
+  </div>
+
+  <div id="gameover" class="screen">
+    <div class="panel">
+      <h2 class="dead">HAS MUERTO</h2>
+      <p id="deathcause"></p>
+      <div class="bigstat"><b id="goscore">0</b><span>desastres sobrevividos</span></div>
+      <p id="gobest"></p>
+      <button data-action="retry" class="primary">REINTENTAR</button>
+      <button data-action="mainmenu">MENÚ PRINCIPAL</button>
+    </div>
+  </div>
+
+  <div id="fade"></div>
+  <div id="loading"><div class="spinner"></div><p>Cargando…</p></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+{
+  "name": "natural-disaster",
+  "productName": "Desastre Natural",
+  "version": "0.1.0",
+  "description": "Juego de supervivencia a desastres naturales: tornados, terremotos, tsunamis, meteoritos y mas.",
+  "main": "electron/main.cjs",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "start": "vite build && electron .",
+    "icon": "node scripts/make-icon.mjs",
+    "bench": "vite build && electron . --bench",
+    "dist": "vite build && electron-builder --win"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baukoo/natural-disaster.git"
+  },
+  "author": "baukoo",
+  "license": "UNLICENSED",
+  "homepage": "https://github.com/baukoo/natural-disaster#readme",
+  "dependencies": {},
+  "devDependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0",
+    "three": "^0.187.0",
+    "vite": "^8.4.1"
+  },
+  "build": {
+    "appId": "com.baukoo.desastrenatural",
+    "productName": "Desastre Natural",
+    "directories": {
+      "output": "release"
+    },
+    "electronDist": "node_modules/electron/dist",
+    "files": [
+      "dist/**/*",
+      "electron/**/*"
+    ],
+    "win": {
+      "target": [
+        "dir",
+        "portable"
+      ],
+      "icon": "build/icon.png"
+    }
+  }
+}
